@@ -4,6 +4,7 @@ import applicationRoutes from '../modules/application/application.route.js';
 import dashboardRoutes from '../modules/dashboard/dashboard.route.js';
 import notificationRoutes from '../modules/notification/notification.route.js';
 import adminRoutes from '../modules/admin/admin.route.js';
+import aiRoutes from '../modules/ai/ai.route.js';
 
 const router = express.Router();
 
@@ -12,5 +13,6 @@ router.use("/application", applicationRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/notification", notificationRoutes);
 router.use("/admin", adminRoutes);
+router.use("/ai", aiRoutes);
 
 export default router;

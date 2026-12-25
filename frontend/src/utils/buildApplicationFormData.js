@@ -1,4 +1,12 @@
-const TEXT_FIELDS = ["company_name", "position", "apply_date", "job_url", "notes", "delete_resume",]
+const TEXT_FIELDS = [
+  "company_name",
+  "position",
+  "apply_date",
+  "job_url",
+  "job_description",
+  "notes",
+  "delete_resume",
+]
 
 export function buildApplicationFormData(payload) {
   const formData = new FormData()

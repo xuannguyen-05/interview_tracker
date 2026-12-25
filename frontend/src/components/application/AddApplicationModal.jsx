@@ -1,10 +1,11 @@
 /* eslint-disable no-unused-vars, react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FilePlus2, PencilLine, X, CalendarDays, ExternalLink, StickyNote, FileText, Upload, File, Eye, Check, Trash2 } from "lucide-react";
+import { FilePlus2, PencilLine, X, CalendarDays, ExternalLink, StickyNote, FileText, Upload, File, Eye, Check, Trash2, Sparkles, Loader2 } from "lucide-react";
 
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import { validateResumeFile } from "@/utils/buildApplicationFormData";
+import { parseJdApi } from "@/services/aiService";
 
 /* -------------------------------------------------------------------------- */
 /* Resume Section                                                             */
@@ -52,10 +53,10 @@ function ResumeSection({
       {/* ------------------------------------------------------------------ */}
 
       {hasNewResume ? (
-        <div className="mt-2 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
+        <div className="mt-2 rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
                 <File className="h-5 w-5" />
               </div>
 
@@ -65,7 +66,7 @@ function ResumeSection({
                     {resumeFile.name}
                   </p>
 
-                  <span className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                  <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
                     {t("application.modal.newCv")}
                   </span>
                 </div>
@@ -93,7 +94,7 @@ function ResumeSection({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Upload className="h-4 w-4" />
               {t("application.modal.changeFile")}
@@ -140,7 +141,7 @@ function ResumeSection({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Upload className="h-4 w-4" />
               {t("application.modal.replaceCv")}
@@ -212,12 +213,18 @@ export default function AddApplicationModal({
     apply_date: today,
     status: "APPLIED",
     job_url: "",
+    job_description: "",
     notes: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [error, setError] = useState("");
+
+  const [showJdParser, setShowJdParser] = useState(false);
+  const [rawJdInput, setRawJdInput] = useState("");
+  const [isParsingJd, setIsParsingJd] = useState(false);
+  const [parsedJdMeta, setParsedJdMeta] = useState(null);
 
   const [resumeFile, setResumeFile] = useState(null);
 
@@ -267,6 +274,7 @@ export default function AddApplicationModal({
           : today,
         status: initial.status ?? "APPLIED",
         job_url: initial.job_url ?? "",
+        job_description: initial.job_description ?? "",
         notes: initial.notes ?? "",
       });
     } else {
@@ -276,6 +284,7 @@ export default function AddApplicationModal({
         apply_date: today,
         status: "APPLIED",
         job_url: "",
+        job_description: "",
         notes: "",
       });
     }
@@ -284,6 +293,9 @@ export default function AddApplicationModal({
     setResumeError("");
     setError("");
     setDeleteResume(false);
+    setShowJdParser(false);
+    setRawJdInput("");
+    setParsedJdMeta(null);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -360,6 +372,37 @@ export default function AddApplicationModal({
     }
   }
 
+  async function handleParseJd() {
+    const textToParse = (rawJdInput || form.job_description).trim();
+    if (textToParse.length < 30) {
+      setError(t("application.modal.jdTooShort"));
+      return;
+    }
+
+    try {
+      setIsParsingJd(true);
+      setError("");
+      const res = await parseJdApi(textToParse);
+      const parsed = res.data?.parsed;
+
+      if (parsed) {
+        setForm((current) => ({
+          ...current,
+          company_name: parsed.company_name || current.company_name,
+          position: parsed.position || current.position,
+          job_description: textToParse,
+          notes: current.notes || parsed.summary || "",
+        }));
+        setParsedJdMeta(parsed);
+        setShowJdParser(false);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, t("application.modal.jdParseFailed")));
+    } finally {
+      setIsParsingJd(false);
+    }
+  }
+
   /* ---------------------------------------------------------------------- */
   /* Submit                                                                  */
   /* ---------------------------------------------------------------------- */
@@ -379,6 +422,8 @@ export default function AddApplicationModal({
         ...form,
 
         job_url: form.job_url.trim() || undefined,
+
+        job_description: form.job_description.trim() || undefined,
 
         notes: form.notes.trim() || undefined,
 
@@ -415,7 +460,7 @@ export default function AddApplicationModal({
 
         <div className="flex items-center justify-between border-b border-slate-100 px-7 py-5">
           <div className="flex items-center gap-3">
-            <div className="grid h-8 w-8 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-50 text-blue-600">
               {initial ? <PencilLine /> : <FilePlus2 />}
             </div>
 
@@ -449,6 +494,89 @@ export default function AddApplicationModal({
           ) : null}
 
           {/* ---------------------------------------------------------------- */}
+          {/* AI Smart JD Parser                                               */}
+          {/* ---------------------------------------------------------------- */}
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/40 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-800">
+                <Sparkles className="h-4 w-4 text-blue-600" />
+                <span>{t("application.modal.aiJdHelperTitle")}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowJdParser((prev) => !prev)}
+                className="rounded-xl bg-white px-3 py-1 text-xs font-semibold text-blue-600 shadow-sm ring-1 ring-blue-200 transition hover:bg-blue-50"
+              >
+                {showJdParser
+                  ? t("application.modal.hideJdParser")
+                  : t("application.modal.openJdParser")}
+              </button>
+            </div>
+
+            {showJdParser ? (
+              <div className="mt-3 space-y-2.5">
+                <textarea
+                  rows={4}
+                  value={rawJdInput}
+                  onChange={(e) => setRawJdInput(e.target.value)}
+                  placeholder={t("application.modal.pasteJdPlaceholder")}
+                  className="w-full resize-none rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleParseJd}
+                    disabled={isParsingJd}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    {isParsingJd ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    {isParsingJd
+                      ? t("application.modal.parsingJd")
+                      : t("application.modal.parseJdBtn")}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {parsedJdMeta ? (
+              <div className="mt-3 space-y-2 rounded-xl border border-blue-100 bg-white p-3 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {parsedJdMeta.level ? (
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                      {parsedJdMeta.level}
+                    </span>
+                  ) : null}
+                  {parsedJdMeta.work_mode && parsedJdMeta.work_mode !== "UNKNOWN" ? (
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                      {parsedJdMeta.work_mode}
+                    </span>
+                  ) : null}
+                  {(parsedJdMeta.required_skills || []).slice(0, 6).map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+                {parsedJdMeta.interview_focus?.length > 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    <strong className="text-slate-700">
+                      {t("application.modal.interviewFocusLabel")}:
+                    </strong>{" "}
+                    {parsedJdMeta.interview_focus.join(", ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* ---------------------------------------------------------------- */}
           {/* Company + Position                                               */}
           {/* ---------------------------------------------------------------- */}
 
@@ -466,7 +594,7 @@ export default function AddApplicationModal({
                 onChange={handleChange}
                 placeholder="Stripe"
                 required
-                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
               />
             </div>
 
@@ -483,7 +611,7 @@ export default function AddApplicationModal({
                 onChange={handleChange}
                 placeholder="SWE Intern"
                 required
-                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
               />
             </div>
           </div>
@@ -509,7 +637,7 @@ export default function AddApplicationModal({
                   type="date"
                   value={form.apply_date}
                   onChange={handleChange}
-                  className="h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+                  className="h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 pl-11 pr-4 text-sm outline-none transition focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
                 />
               </div>
             </div>
@@ -524,7 +652,7 @@ export default function AddApplicationModal({
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+                className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
               >
                 {resolvedStatuses.map((status) => (
                   <option key={status.key} value={status.key}>
@@ -551,7 +679,28 @@ export default function AddApplicationModal({
               value={form.job_url}
               onChange={handleChange}
               placeholder="https://careers.stripe.com/..."
-              className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+              className="mt-2 h-11 w-full rounded-2xl border border-black/[0.08] bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+            />
+          </div>
+
+          {/* ---------------------------------------------------------------- */}
+          {/* Job Description                                                  */}
+          {/* ---------------------------------------------------------------- */}
+
+          <div>
+            <label className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+              <FileText className="h-3.5 w-3.5" />
+
+              {t("application.modal.jobDescription")}
+            </label>
+
+            <textarea
+              name="job_description"
+              value={form.job_description}
+              onChange={handleChange}
+              placeholder={t("application.modal.jobDescriptionPlaceholder")}
+              className="mt-2 w-full resize-none rounded-2xl border border-black/[0.08] bg-slate-50 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+              rows={3}
             />
           </div>
 
@@ -571,7 +720,7 @@ export default function AddApplicationModal({
               value={form.notes}
               onChange={handleChange}
               placeholder="Referral from Alex - Deadline Jul 15 - Role requires React"
-              className="mt-2 w-full resize-none rounded-2xl border border-black/[0.08] bg-slate-50 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+              className="mt-2 w-full resize-none rounded-2xl border border-black/[0.08] bg-slate-50 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
               rows={4}
             />
           </div>
@@ -608,7 +757,7 @@ export default function AddApplicationModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
             >
               <Check className="h-4 w-4" />
 
