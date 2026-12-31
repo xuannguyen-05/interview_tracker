@@ -7,6 +7,14 @@ const createNotification = async({application_id, user_id, type}) => {
             application_id, 
             user_id, 
             type
+        },
+        include: {
+            application: {
+                select: {
+                    company_name: true,
+                    position: true
+                }
+            }
         }
     })
 }

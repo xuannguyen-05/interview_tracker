@@ -9,6 +9,7 @@ import LandingPage from "@/pages/landing/LandingPage"
 import NotFoundPage from "@/pages/errors/NotFoundPage"
 import DashboardPage from "@/pages/dashboard/DashboardPage"
 import ApplicationPage from "@/pages/application/ApplicationPage"
+import AssistantPage from "@/pages/ai/AssistantPage"
 import AdminDashboardPage from "@/pages/admin/AdminDashboardPage"
 import AdminRoute from "@/components/auth/AdminRoute"
 import MainLayout from "@/components/layout/MainLayout"
@@ -135,6 +136,17 @@ export default function App() {
           <ProtectedRoute>
             <MainLayout>
               <ApplicationPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/assistant"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <AssistantPage />
             </MainLayout>
           </ProtectedRoute>
         }

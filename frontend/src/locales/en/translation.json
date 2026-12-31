@@ -204,7 +204,10 @@
     "quickAddJob": "Quick Add Job",
     "notifications": "Notifications",
     "signOut": "Sign out",
-    "adminPanel": "Admin Panel"
+    "adminPanel": "Admin Panel",
+    "assistant": "AI Assistant",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "toast": {
     "general": {
@@ -382,7 +385,18 @@
       "remove": "Remove",
       "noFileSelected": "No file selected",
       "uploading": "Uploading...",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "aiJdHelperTitle": "Auto-fill from Job Description with AI",
+      "openJdParser": "Paste JD to parse",
+      "hideJdParser": "Collapse",
+      "pasteJdPlaceholder": "Paste the full job description here (at least 30 characters)...",
+      "parseJdBtn": "Parse JD",
+      "parsingJd": "Parsing...",
+      "jdTooShort": "Please enter at least 30 characters of the JD to parse.",
+      "jdParseFailed": "Could not parse the job description right now.",
+      "interviewFocusLabel": "Suggested interview focus",
+      "jobDescription": "Job Description",
+      "jobDescriptionPlaceholder": "Save the JD here so Career Assistant can give tailored advice..."
     }
   },
   "admin": {
@@ -447,5 +461,45 @@
     "pageInfo": "Showing page {{page}} of {{totalPages}} (Total {{total}} users)",
     "prev": "Previous",
     "next": "Next"
+  },
+  "ai": {
+    "pageTitle": "Career Assistant",
+    "conversationsTitle": "Conversations",
+    "newChat": "New chat",
+    "contextLabel": "Job context (optional)",
+    "generalContext": "General career coaching",
+    "noConversations": "No conversations yet. Click New chat or ask a question below!",
+    "deleteChat": "Delete conversation",
+    "deleteConfirm": "Delete this conversation?",
+    "welcomeTitle": "AI Career Assistant",
+    "subtitle": "Get tailored interview prep, resume tips, and application strategy.",
+    "loadingMessages": "Loading messages...",
+    "emptyHeading": "How can I help with your job search today?",
+    "emptyDescription": "Pick a job application context on the left or ask any career question to begin.",
+    "thinking": "Thinking...",
+    "inputPlaceholder": "Ask your career question... (Enter to send, Shift+Enter for new line)",
+    "send": "Send",
+    "starters": {
+      "jobPrep": "What core topics should I review for {{position}} at {{company}}?",
+      "jobQuestions": "Give me 5 realistic interview questions for this role with answer tips.",
+      "followUpEmail": "Draft a concise, professional follow-up email for this application.",
+      "generalCv": "How should I present my backend engineering projects on my resume?",
+      "generalBehavioral": "Coach me on answering behavioral questions using the STAR method.",
+      "generalStrategy": "Help me structure a 2-week technical interview preparation plan."
+    },
+    "errors": {
+      "loadList": "Could not load conversations.",
+      "loadConversation": "Could not load conversation details.",
+      "createConversation": "Could not create a new conversation.",
+      "deleteConversation": "Could not delete conversation.",
+      "sendMessage": "Failed to send message. Please try again.",
+      "renameConversation": "Could not rename conversation."
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "hideHistory": "Hide history",
+    "showHistory": "Show history",
+    "renameChat": "Rename",
+    "renamePlaceholder": "Enter conversation title..."
   }
 }

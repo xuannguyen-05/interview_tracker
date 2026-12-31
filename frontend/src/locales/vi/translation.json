@@ -204,7 +204,10 @@
     "quickAddJob": "Thêm nhanh công việc",
     "notifications": "Thông báo",
     "signOut": "Đăng xuất",
-    "adminPanel": "Trang Quản trị"
+    "adminPanel": "Trang Quản trị",
+    "assistant": "Trợ lý AI",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên"
   },
   "toast": {
     "general": {
@@ -382,7 +385,18 @@
       "remove": "Xóa",
       "noFileSelected": "Chưa chọn file",
       "uploading": "Đang tải lên...",
-      "saving": "Đang lưu..."
+      "saving": "Đang lưu...",
+      "aiJdHelperTitle": "Điền nhanh từ Job Description bằng AI",
+      "openJdParser": "Dán JD để bóc tách",
+      "hideJdParser": "Thu gọn",
+      "pasteJdPlaceholder": "Dán toàn bộ mô tả công việc (JD) vào đây (tối thiểu 30 ký tự)...",
+      "parseJdBtn": "Phân tích JD",
+      "parsingJd": "Đang phân tích...",
+      "jdTooShort": "Nội dung JD cần ít nhất 30 ký tự để AI phân tích.",
+      "jdParseFailed": "Không thể phân tích JD lúc này.",
+      "interviewFocusLabel": "Gợi ý trọng tâm ôn tập",
+      "jobDescription": "Mô tả công việc (JD)",
+      "jobDescriptionPlaceholder": "Lưu lại mô tả công việc để AI tư vấn sát hơn trong các buổi chat..."
     }
   },
   "admin": {
@@ -447,5 +461,45 @@
     "pageInfo": "Hiển thị trang {{page}} / {{totalPages}} (Tổng cộng {{total}} người dùng)",
     "prev": "Trước",
     "next": "Sau"
+  },
+  "ai": {
+    "pageTitle": "Trợ lý Nghề nghiệp AI",
+    "conversationsTitle": "Lịch sử trò chuyện",
+    "newChat": "Chat mới",
+    "contextLabel": "Ngữ cảnh công việc (tùy chọn)",
+    "generalContext": "Tư vấn chung (không gắn hồ sơ)",
+    "noConversations": "Chưa có cuộc trò chuyện nào. Hãy bấm Chat mới hoặc đặt câu hỏi!",
+    "deleteChat": "Xóa cuộc trò chuyện",
+    "deleteConfirm": "Bạn có chắc muốn xóa cuộc trò chuyện này?",
+    "welcomeTitle": "Trợ lý Nghề nghiệp AI",
+    "subtitle": "Hỏi đáp về phỏng vấn, cải thiện CV và chiến lược ứng tuyển.",
+    "loadingMessages": "Đang tải tin nhắn...",
+    "emptyHeading": "Tôi có thể giúp gì cho hành trình tìm việc của bạn?",
+    "emptyDescription": "Hãy chọn một cuộc trò chuyện gắn với hồ sơ ứng tuyển bên trái, hoặc gõ câu hỏi để bắt đầu.",
+    "thinking": "AI đang suy nghĩ...",
+    "inputPlaceholder": "Nhập câu hỏi của bạn... (Enter để gửi, Shift+Enter xuống dòng)",
+    "send": "Gửi",
+    "starters": {
+      "jobPrep": "Mình sắp phỏng vấn vị trí {{position}} tại {{company}}, nên ôn trọng tâm những gì?",
+      "jobQuestions": "Hãy đưa ra 5 câu hỏi phỏng vấn sát với hồ sơ công việc này kèm gợi ý trả lời.",
+      "followUpEmail": "Giúp mình viết một email follow-up chuyên nghiệp sau khi nộp hồ sơ này.",
+      "generalCv": "Làm sao viết phần kinh nghiệm dự án trong CV cho vị trí Backend Intern thật ấn tượng?",
+      "generalBehavioral": "Hướng dẫn mình trả lời các câu hỏi phỏng vấn hành vi theo phương pháp STAR.",
+      "generalStrategy": "Mình nên chuẩn bị lộ trình ôn tập phỏng vấn trong 2 tuần tới như thế nào?"
+    },
+    "errors": {
+      "loadList": "Không thể tải danh sách cuộc trò chuyện.",
+      "loadConversation": "Không thể tải nội dung cuộc trò chuyện.",
+      "createConversation": "Không thể tạo cuộc trò chuyện mới.",
+      "deleteConversation": "Không thể xóa cuộc trò chuyện.",
+      "sendMessage": "Không thể gửi tin nhắn. Vui lòng thử lại.",
+      "renameConversation": "Không thể đổi tên cuộc trò chuyện."
+    },
+    "copy": "Sao chép",
+    "copied": "Đã chép",
+    "hideHistory": "Thu gọn lịch sử",
+    "showHistory": "Mở lịch sử",
+    "renameChat": "Đổi tên",
+    "renamePlaceholder": "Nhập tên cuộc trò chuyện..."
   }
 }

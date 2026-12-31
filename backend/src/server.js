@@ -1,5 +1,9 @@
 import "dotenv/config";
+import dns from "dns";
 import http from "http";
+
+// Prefer IPv4 DNS resolution so Node fetch does not stall 10s on flaky IPv6 routes
+dns.setDefaultResultOrder("ipv4first");
 import app from "./app.js";
 import prisma from "./config/prisma.js";
 import { initSocket } from "./config/socket.js";

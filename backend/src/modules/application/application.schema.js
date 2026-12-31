@@ -26,6 +26,12 @@ export const createApplicationSchema = z.object({
         .string()
         .trim()
         .max(1000, "Notes must not exceed 1000 characters")
+        .optional(),
+
+    job_description: z
+        .string()
+        .trim()
+        .max(15000, "Job description must not exceed 15000 characters")
         .optional()
 });
 

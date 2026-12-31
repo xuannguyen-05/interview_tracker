@@ -110,6 +110,7 @@ const createApplicationService = async(user_id, data, file) => {
             position: data.position,
             apply_date: data.apply_date,
             job_url: data.job_url ?? null,
+            job_description: data.job_description ?? null,
             notes: data.notes ?? null,
             resume_url,
             resume_public_id
@@ -123,7 +124,7 @@ const updateApplicationService = async(application_id, user_id, data, file) => {
 
     const application = await findApplicationHelper(application_id, user_id)
 
-    const allowedFields = ["company_name", "position", "apply_date", "job_url", "notes"]
+    const allowedFields = ["company_name", "position", "apply_date", "job_url", "job_description", "notes"]
     const updateData = {}
 
     for (const field of allowedFields) {

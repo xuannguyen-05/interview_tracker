@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Sparkles } from "lucide-react";
 
 function formatDate(input) {
   if (!input) return "";
@@ -208,6 +210,7 @@ export default function ApplicationCard({
   draggableProps = {},
   isHighlighted = false,
 }) {
+  const navigate = useNavigate();
   const status = application.status ?? "APPLIED";
   const daysAgo = daysSince(application.apply_date);
   const needsFollowUp = status === "APPLIED" && daysAgo >= 7;
@@ -252,6 +255,18 @@ export default function ApplicationCard({
           {isLate ? (
             <CardIcon name="warning" className="mr-1 h-4 w-4 text-red-400" />
           ) : null}
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate(`/assistant?applicationId=${application.application_id}`);
+            }}
+            className="grid h-7 w-7 place-items-center rounded-lg text-blue-500 transition hover:bg-blue-50 hover:text-blue-700"
+            aria-label="Ask AI about this job"
+            title="Ask AI"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => onEdit?.(application)}

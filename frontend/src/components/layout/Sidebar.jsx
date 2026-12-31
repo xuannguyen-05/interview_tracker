@@ -1,88 +1,50 @@
-/* eslint-disable no-unused-vars, no-undef, no-empty */
 import { NavLink, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
 import {
-  LayoutDashboard,
+  Briefcase,
   BriefcaseBusiness,
-  ShieldCheck,
-  Plus,
-  Bell,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
   LogOut,
+  Plus,
+  Sparkles,
   Users,
-  Briefcase
+  X,
 } from "lucide-react";
-
-import { useAuthStore } from "@/stores/useAuthStore";
-import { getUnreadCount } from "@/services/notificationService";
-import { toastService } from "@/services/toastService";
-import NotificationPanel from "@/components/notification/NotificationPanel";
 import { useTranslation } from "react-i18next";
 
+import { useAuthStore } from "@/stores/useAuthStore";
+import { toastService } from "@/services/toastService";
 import { socket } from "@/socket/socket";
-
 import http from "@/services/http";
 
-export default function Sidebar() {
+export default function Sidebar({
+  collapsed = false,
+  onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
+}) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === "ADMIN";
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (isAdmin) return; // Admin does not need candidate notifications
-
-    async function loadUnreadCount() {
-      try {
-        const count = await getUnreadCount();
-        setUnreadCount(count.data?.count || 0);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    loadUnreadCount();
-  }, [isAdmin]);
-
-  useEffect(() => {
-    if (!user?.user_id) return;
-
-    const handleConnect = () => {
-      console.log("Socket connected:", socket.id);
-      socket.emit("register", user.user_id);
-    };
-
-    const handleNotification = (notification) => {
-      if (!isAdmin) {
-        setUnreadCount((prev) => prev + 1);
-      }
-    };
-
-    socket.on("connect", handleConnect);
-    socket.on("notification:new", handleNotification);
-
-    if (!socket.connected) {
-      socket.connect();
-    } else {
-      handleConnect();
-    }
-
-    return () => {
-      socket.off("connect", handleConnect);
-      socket.off("notification:new", handleNotification);
-    };
-  }, [user?.user_id, isAdmin]);
-
   function openQuickAdd() {
+    onCloseMobile?.();
+    if (window.location.pathname !== "/application") {
+      navigate("/application");
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("quickAdd"));
+      }, 80);
+      return;
+    }
     window.dispatchEvent(new CustomEvent("quickAdd"));
   }
 
   async function handleSignOut() {
     try {
       socket.disconnect();
-
       await http.post("/auth/logout");
-
       toastService.showByModule("auth", "logout", "success");
       navigate("/login", { replace: true });
     } catch (error) {
@@ -95,13 +57,16 @@ export default function Sidebar() {
   const avatarInitial = fullName[0]?.toUpperCase() || (isAdmin ? "A" : "U");
 
   const navClassName = ({ isActive }) =>
-    `flex items-center gap-4 rounded-2xl px-5 py-4 text-[15px] font-semibold transition ${
+    `group flex items-center rounded-2xl text-sm font-semibold transition-all ${
+      collapsed ? "justify-center px-0 py-3" : "gap-3.5 px-4 py-3"
+    } ${
       isActive
-        ? "bg-indigo-50 text-indigo-700"
-        : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+        ? "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200/80"
+        : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-950"
     }`;
 
   const scrollToSection = (id) => {
+    onCloseMobile?.();
     if (window.location.pathname !== "/admin") {
       navigate("/admin");
       setTimeout(() => {
@@ -114,129 +79,241 @@ export default function Sidebar() {
     }
   };
 
-  return (
-    <aside className="hidden h-full w-[262px] shrink-0 border-r border-black/[0.06] bg-white lg:block">
+  const sidebarBody = (isMobileDrawer = false) => {
+    const isMini = collapsed && !isMobileDrawer;
+
+    return (
       <div className="flex h-full flex-col">
-        {/* If Admin: show dedicated admin navigation */}
+        {isMobileDrawer ? (
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 lg:hidden">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Menu
+            </span>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="grid h-8 w-8 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
+
         {isAdmin ? (
-          <nav className="flex flex-1 flex-col gap-2 px-5 pt-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-              {t("admin.systemAdmin")}
-            </p>
+          <nav className="flex flex-1 flex-col gap-1.5 px-3.5 pt-4">
+            {!isMini ? (
+              <p className="mb-1 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {t("admin.systemAdmin")}
+              </p>
+            ) : null}
 
             <button
               type="button"
               onClick={() => scrollToSection("overview")}
-              className="flex w-full items-center gap-3.5 rounded-2xl bg-indigo-50 px-4 py-3.5 text-left text-[14px] font-semibold text-indigo-700 transition hover:bg-indigo-100/70"
+              title={t("admin.overview")}
+              className={`flex w-full items-center rounded-2xl bg-blue-50 text-left text-sm font-semibold text-blue-700 transition hover:bg-blue-100/70 ${
+                isMini ? "justify-center py-3" : "gap-3.5 px-4 py-3"
+              }`}
             >
-              <LayoutDashboard className="h-5 w-5 text-indigo-600" />
-              {t("admin.overview")}
+              <LayoutGrid className="h-5 w-5 shrink-0 text-blue-600" />
+              {!isMini ? <span>{t("admin.overview")}</span> : null}
             </button>
 
             <button
               type="button"
               onClick={() => scrollToSection("job-stats")}
-              className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left text-[14px] font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950"
+              title={t("admin.jobStats")}
+              className={`flex w-full items-center rounded-2xl text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-100/70 hover:text-slate-950 ${
+                isMini ? "justify-center py-3" : "gap-3.5 px-4 py-3"
+              }`}
             >
-              <Briefcase className="h-5 w-5 text-slate-500" />
-              {t("admin.jobStats")}
+              <Briefcase className="h-5 w-5 shrink-0 text-slate-500" />
+              {!isMini ? <span>{t("admin.jobStats")}</span> : null}
             </button>
 
             <button
               type="button"
               onClick={() => scrollToSection("users-section")}
-              className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-left text-[14px] font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950"
+              title={t("admin.userManagement")}
+              className={`flex w-full items-center rounded-2xl text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-100/70 hover:text-slate-950 ${
+                isMini ? "justify-center py-3" : "gap-3.5 px-4 py-3"
+              }`}
             >
-              <Users className="h-5 w-5 text-slate-500" />
-              {t("admin.userManagement")}
+              <Users className="h-5 w-5 shrink-0 text-slate-500" />
+              {!isMini ? <span>{t("admin.userManagement")}</span> : null}
             </button>
           </nav>
         ) : (
-          /* If regular Candidate User: show normal navigation */
-          <nav className="flex flex-1 flex-col gap-3 px-5 pt-3">
-            <NavLink to="/dashboard" className={navClassName}>
-              <LayoutDashboard className="h-5 w-5 text-slate-500" />
-              {t("sidebar.dashboard")}
+          <nav className="flex flex-1 flex-col gap-1.5 px-3.5 pt-4">
+            <NavLink
+              to="/dashboard"
+              className={navClassName}
+              title={isMini ? t("sidebar.dashboard") : undefined}
+              onClick={() => onCloseMobile?.()}
+            >
+              {({ isActive }) => (
+                <>
+                  <LayoutGrid
+                    className={`h-5 w-5 shrink-0 transition ${
+                      isActive
+                        ? "text-blue-600"
+                        : "text-slate-400 group-hover:text-slate-700"
+                    }`}
+                  />
+                  {!isMini ? (
+                    <span className="truncate">{t("sidebar.dashboard")}</span>
+                  ) : null}
+                </>
+              )}
             </NavLink>
 
-            <NavLink to="/application" className={navClassName}>
-              <BriefcaseBusiness className="h-5 w-5" />
-              {t("sidebar.myApplications")}
+            <NavLink
+              to="/application"
+              className={navClassName}
+              title={isMini ? t("sidebar.myApplications") : undefined}
+              onClick={() => onCloseMobile?.()}
+            >
+              {({ isActive }) => (
+                <>
+                  <BriefcaseBusiness
+                    className={`h-5 w-5 shrink-0 transition ${
+                      isActive
+                        ? "text-blue-600"
+                        : "text-slate-400 group-hover:text-slate-700"
+                    }`}
+                  />
+                  {!isMini ? (
+                    <span className="truncate">{t("sidebar.myApplications")}</span>
+                  ) : null}
+                </>
+              )}
+            </NavLink>
+
+            <NavLink
+              to="/assistant"
+              className={navClassName}
+              title={isMini ? t("sidebar.assistant") : undefined}
+              onClick={() => onCloseMobile?.()}
+            >
+              {({ isActive }) => (
+                <>
+                  <Sparkles
+                    className={`h-5 w-5 shrink-0 transition ${
+                      isActive
+                        ? "text-blue-600"
+                        : "text-blue-500 group-hover:text-blue-600"
+                    }`}
+                  />
+                  {!isMini ? (
+                    <span className="truncate">{t("sidebar.assistant")}</span>
+                  ) : null}
+                </>
+              )}
             </NavLink>
 
             <button
               type="button"
               onClick={openQuickAdd}
-              className="mt-4 inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700"
+              title={isMini ? t("sidebar.quickAddJob") : undefined}
+              className={`mt-3 inline-flex items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:from-blue-700 hover:to-sky-600 ${
+                isMini ? "h-11 w-11 self-center p-0" : "gap-2 px-4 py-3"
+              }`}
             >
-              <Plus className="h-5 w-5" />
-              {t("sidebar.quickAddJob")}
+              <Plus className="h-5 w-5 shrink-0" />
+              {!isMini ? <span>{t("sidebar.quickAddJob")}</span> : null}
             </button>
           </nav>
         )}
 
         {/* Bottom User Area */}
-        <div className="border-t border-black/[0.06] px-6 py-6 text-sm text-slate-600 relative mt-auto shrink-0">
-          {/* Notifications button: only for regular candidates, not admin */}
-          {!isAdmin && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="flex items-center justify-between w-full py-2 text-base transition hover:text-slate-950"
-              >
-                <div className="flex items-center gap-3">
-                  <Bell className="h-5 w-5 text-slate-500" />
-                  {t("sidebar.notifications")}
-                </div>
-
-                {unreadCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-              <NotificationPanel
-                isOpen={showNotifications}
-                onClose={() => setShowNotifications(false)}
-                onUnreadChange={setUnreadCount}
-              />
-            </div>
-          )}
-
+        <div className="mt-auto shrink-0 border-t border-slate-100 p-3.5">
           <button
             type="button"
             onClick={handleSignOut}
-            className={`${!isAdmin ? "mt-3" : ""} flex items-center gap-3 py-2 text-base transition hover:text-rose-600`}
+            title={isMini ? t("sidebar.signOut") : undefined}
+            className={`flex w-full items-center rounded-xl py-2.5 text-sm font-medium text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 ${
+              isMini ? "justify-center px-0" : "gap-3 px-3"
+            }`}
           >
-            <LogOut className="h-5 w-5 text-slate-500" />
-            {t("sidebar.signOut")}
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isMini ? <span>{t("sidebar.signOut")}</span> : null}
           </button>
 
-          <div className="mt-6 flex items-center gap-3">
+          <div
+            className={`mt-2 flex items-center rounded-2xl bg-slate-50/90 p-2 ${
+              isMini ? "justify-center" : "gap-3"
+            }`}
+            title={isMini ? `${fullName} (${email})` : undefined}
+          >
             <div
-              className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
                 isAdmin
-                  ? "bg-purple-100 text-purple-700"
-                  : "bg-indigo-50 text-indigo-600"
+                  ? "bg-blue-600 text-white"
+                  : "bg-blue-100 text-blue-700"
               }`}
             >
               {avatarInitial}
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-semibold text-slate-900">{fullName}</p>
-                {isAdmin && (
-                  <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-extrabold text-purple-700">
-                    ADMIN
-                  </span>
-                )}
+            {!isMini ? (
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs font-bold text-slate-900">
+                    {fullName}
+                  </p>
+                  {isAdmin ? (
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[9px] font-extrabold text-blue-700">
+                      ADMIN
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate text-[11px] text-slate-400">{email}</p>
               </div>
-              <p className="truncate text-xs text-slate-400">{email}</p>
-            </div>
+            ) : null}
           </div>
         </div>
       </div>
-    </aside>
+    );
+  };
+
+  return (
+    <>
+      {/* Desktop Rail with centered border-edge toggle */}
+      <aside
+        className={`relative hidden h-full shrink-0 border-r border-slate-200/80 bg-white transition-all duration-200 lg:block ${
+          collapsed ? "w-[76px]" : "w-[260px]"
+        }`}
+      >
+        {sidebarBody(false)}
+
+        {onToggleCollapse ? (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+            aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+            className="absolute -right-3.5 top-1/2 z-20 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-sm transition-all hover:scale-110 hover:border-blue-300 hover:text-blue-600"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronLeft className="h-3.5 w-3.5" />
+            )}
+          </button>
+        ) : null}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 h-full w-[264px] bg-white shadow-2xl">
+            {sidebarBody(true)}
+          </aside>
+        </div>
+      ) : null}
+    </>
   );
 }
