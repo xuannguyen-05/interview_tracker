@@ -9,6 +9,8 @@ import {
   buildJdParserPrompts,
 } from "./ai.prompt.js";
 import { parsedJdOutputSchema } from "./ai.schema.js";
+import { ensureApplicationResumeIndexed } from "../knowledge/knowledge.service.js";
+import { retrieveRelevantChunks } from "../knowledge/retrieval.service.js";
 
 const CONTEXT_WINDOW_LIMIT = 20;
 const AUTO_TITLE_MAX_LENGTH = 60;
@@ -200,10 +202,12 @@ const deleteConversationService = async (conversation_id, user_id) => {
 };
 
 /**
- * Send a user message, call Gemini with recent conversation history,
- * and persist both user and assistant messages atomically.
+ * Send a user message, optionally retrieve relevant RAG chunks,
+ * call Gemini with recent conversation history, and persist both messages + citations atomically.
  */
-const sendMessageService = async (user, conversation_id, content) => {
+const sendMessageService = async (user, conversation_id, content, options = {}) => {
+  const { use_rag = true, document_ids } = options;
+
   const conversation = await findOwnedConversationHelper(conversation_id, user.user_id, {
     include: {
       application: {
@@ -215,6 +219,7 @@ const sendMessageService = async (user, conversation_id, content) => {
           apply_date: true,
           notes: true,
           job_description: true,
+          resume_url: true,
           is_deleted: true,
         },
       },
@@ -239,9 +244,54 @@ const sendMessageService = async (user, conversation_id, content) => {
       ? conversation.application
       : null;
 
+  let retrievedChunks = [];
+  if (use_rag !== false) {
+    try {
+      if (activeApplication?.resume_url) {
+        await ensureApplicationResumeIndexed(user.user_id, activeApplication);
+      }
+
+      const readyDocsCount = await prisma.document.count({
+        where: {
+          user_id: user.user_id,
+          status: "READY",
+        },
+      });
+
+      if (readyDocsCount > 0) {
+        const retrieval = await retrieveRelevantChunks({
+          userId: user.user_id,
+          query: content,
+          applicationId: activeApplication?.application_id ?? null,
+          documentIds: document_ids,
+        });
+        retrievedChunks = retrieval.chunks || [];
+      }
+    } catch (retrievalError) {
+      // Fail-open: keep Career Assistant responsive even if vector retrieval encounters a transient error
+      console.warn("RAG retrieval skipped:", retrievalError?.message);
+    }
+  }
+
+  const citations = retrievedChunks.map((chunk, index) => ({
+    source_index: index + 1,
+    chunk_id: chunk.chunk_id,
+    document_id: chunk.document_id,
+    document_title: chunk.document_title,
+    file_name: chunk.file_name,
+    doc_type: chunk.doc_type,
+    page: chunk.metadata?.page ?? null,
+    similarity: chunk.similarity,
+    excerpt:
+      chunk.content.length > 180
+        ? `${chunk.content.slice(0, 177).trimEnd()}...`
+        : chunk.content,
+  }));
+
   const systemPrompt = buildCareerChatSystemPrompt({
     user,
     application: activeApplication,
+    retrievedChunks,
   });
 
   // Call LLM before writing to DB so failed AI calls never leave orphan USER messages
@@ -271,6 +321,7 @@ const sendMessageService = async (user, conversation_id, content) => {
           model: aiResult.model,
           prompt_tokens: aiResult.promptTokens,
           completion_tokens: aiResult.completionTokens,
+          ...(citations.length > 0 ? { metadata: { citations } } : {}),
         },
       });
 

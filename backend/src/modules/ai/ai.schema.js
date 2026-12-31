@@ -49,6 +49,16 @@ export const sendMessageSchema = z
       .trim()
       .min(1, "Message content is required")
       .max(4000, "Message content must not exceed 4000 characters"),
+    use_rag: z.boolean().optional(),
+    document_ids: z
+      .array(
+        z.coerce
+          .number()
+          .int("Invalid document ID")
+          .positive("Invalid document ID")
+      )
+      .max(20, "Cannot attach more than 20 documents")
+      .optional(),
   })
   .strict();
 

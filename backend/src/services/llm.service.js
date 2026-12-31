@@ -3,6 +3,10 @@ import genAI from "../config/gemini.js";
 import AppError from "../utils/AppError.js";
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const DEFAULT_EMBEDDING_MODEL =
+  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+export const EMBEDDING_DIMENSIONS = 768;
+const EMBED_BATCH_SIZE = 50;
 const DEFAULT_RETRY_DELAYS_MS = [500, 1500];
 const TRANSIENT_NETWORK_CODES = new Set([
   "UND_ERR_CONNECT_TIMEOUT",
@@ -207,4 +211,128 @@ export async function generateStructuredOutput({
   } catch (error) {
     handleGeminiError(error);
   }
+}
+
+/**
+ * L2-normalize an embedding vector so cosine similarity on truncated MRL dims (768)
+ * stays accurate and directly comparable across queries and stored chunks.
+ */
+export function normalizeEmbeddingVector(values) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new AppError("AI returned an invalid embedding vector", 502, "AI_EMBEDDING_ERROR");
+  }
+
+  let sumSquares = 0;
+  for (const val of values) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) {
+      throw new AppError("AI embedding contains non-finite values", 502, "AI_EMBEDDING_ERROR");
+    }
+    sumSquares += num * num;
+  }
+
+  const norm = Math.sqrt(sumSquares);
+  if (norm === 0) {
+    return values.map(() => 0);
+  }
+
+  return values.map((val) => Number(val) / norm);
+}
+
+/**
+ * Generate embeddings for an array of texts in batches using Gemini Embedding.
+ */
+export async function generateEmbeddings({
+  texts,
+  taskType = "RETRIEVAL_DOCUMENT",
+  title,
+  model = DEFAULT_EMBEDDING_MODEL,
+  dimensions = EMBEDDING_DIMENSIONS,
+  batchSize = EMBED_BATCH_SIZE,
+}) {
+  ensureGeminiConfigured();
+
+  const normalizedInputs = (texts || []).map((t) => String(t || "").trim());
+  if (normalizedInputs.length === 0 || normalizedInputs.some((t) => !t)) {
+    throw new AppError(
+      "Embedding inputs must be a non-empty array of strings",
+      400,
+      "INVALID_AI_INPUT"
+    );
+  }
+
+  try {
+    const allEmbeddings = [];
+
+    for (let offset = 0; offset < normalizedInputs.length; offset += batchSize) {
+      const batch = normalizedInputs.slice(offset, offset + batchSize);
+      const response = await callGeminiWithRetry(() =>
+        genAI.models.embedContent({
+          model,
+          contents: batch,
+          config: {
+            outputDimensionality: dimensions,
+            taskType,
+            ...(title && taskType === "RETRIEVAL_DOCUMENT" ? { title } : {}),
+          },
+        })
+      );
+
+      const vectors = response?.embeddings;
+      if (!Array.isArray(vectors) || vectors.length !== batch.length) {
+        throw new AppError(
+          "AI embedding count mismatch",
+          502,
+          "AI_EMBEDDING_ERROR"
+        );
+      }
+
+      for (const item of vectors) {
+        const vector = normalizeEmbeddingVector(item?.values);
+        if (vector.length !== dimensions) {
+          throw new AppError(
+            `Expected ${dimensions}-dim embedding, got ${vector.length}`,
+            502,
+            "AI_EMBEDDING_ERROR"
+          );
+        }
+        allEmbeddings.push(vector);
+      }
+    }
+
+    return {
+      embeddings: allEmbeddings,
+      model,
+      dimensions,
+    };
+  } catch (error) {
+    handleGeminiError(error);
+  }
+}
+
+/**
+ * Generate a single normalized embedding vector (typically for a search query).
+ */
+export async function generateEmbedding({
+  text,
+  taskType = "RETRIEVAL_QUERY",
+  title,
+  model = DEFAULT_EMBEDDING_MODEL,
+  dimensions = EMBEDDING_DIMENSIONS,
+}) {
+  const { embeddings, model: usedModel, dimensions: usedDimensions } =
+    await generateEmbeddings({
+      texts: [text],
+      taskType,
+      title,
+      model,
+      dimensions,
+      batchSize: 1,
+    });
+
+  return {
+    embedding: embeddings[0],
+    model: usedModel,
+    dimensions: usedDimensions,
+  };
 }

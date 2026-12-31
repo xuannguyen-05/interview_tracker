@@ -50,8 +50,18 @@ describe("AI Module Zod Schemas", () => {
   describe("sendMessageSchema", () => {
     it("accepts valid trimmed message and rejects empty or oversized content", () => {
       expect(sendMessageSchema.safeParse({ content: "  Hello AI  " }).success).toBe(true);
+      expect(
+        sendMessageSchema.safeParse({
+          content: "Check my CV",
+          use_rag: true,
+          document_ids: ["1", 2],
+        }).success
+      ).toBe(true);
       expect(sendMessageSchema.safeParse({ content: "   " }).success).toBe(false);
       expect(sendMessageSchema.safeParse({ content: "a".repeat(4001) }).success).toBe(false);
+      expect(
+        sendMessageSchema.safeParse({ content: "Hi", document_ids: ["abc"] }).success
+      ).toBe(false);
     });
   });
 

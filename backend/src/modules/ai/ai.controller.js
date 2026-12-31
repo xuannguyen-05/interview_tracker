@@ -72,9 +72,12 @@ const deleteConversation = asyncHandler(async (req, res) => {
 
 const sendMessage = asyncHandler(async (req, res) => {
   const conversation_id = Number(req.params.id);
-  const { content } = req.body;
+  const { content, use_rag, document_ids } = req.body;
 
-  const result = await sendMessageService(req.user, conversation_id, content);
+  const result = await sendMessageService(req.user, conversation_id, content, {
+    use_rag,
+    document_ids,
+  });
 
   res.status(201).json({
     message: "Send message success",

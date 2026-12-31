@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowUp,
+  BookOpen,
   BriefcaseBusiness,
   Check,
   ChevronDown,
@@ -20,7 +21,9 @@ import {
   X,
 } from "lucide-react";
 
+import KnowledgeDrawerModal from "@/components/ai/KnowledgeDrawerModal";
 import MarkdownMessage from "@/components/ai/MarkdownMessage";
+import MessageCitations from "@/components/ai/MessageCitations";
 import {
   createConversationApi,
   deleteConversationApi,
@@ -30,6 +33,7 @@ import {
   updateConversationTitleApi,
 } from "@/services/aiService";
 import { getApplications } from "@/services/applicationService";
+import { getDocumentsApi } from "@/services/knowledgeService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
@@ -231,6 +235,9 @@ export default function AssistantPage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
   const [conversations, setConversations] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [isKnowledgeOpen, setIsKnowledgeOpen] = useState(false);
+  const [ragEnabled, setRagEnabled] = useState(true);
   const [selectedApplicationId, setSelectedApplicationId] = useState(requestedAppId || "");
 
   const [activeConversation, setActiveConversation] = useState(null);
@@ -324,18 +331,21 @@ export default function AssistantPage() {
     async function init() {
       try {
         setLoadingList(true);
-        const [convRes, appRes] = await Promise.all([
+        const [convRes, appRes, docRes] = await Promise.all([
           getConversationsApi(),
           getApplications(),
+          getDocumentsApi().catch(() => ({ data: [] })),
         ]);
 
         if (cancelled) return;
 
         const convList = convRes.data || [];
         const appList = appRes.data || [];
+        const docList = docRes.data || [];
 
         setConversations(convList);
         setApplications(appList);
+        setDocuments(docList);
 
         if (requestedAppId && !handledQueryAppRef.current) {
           handledQueryAppRef.current = true;
@@ -495,10 +505,25 @@ export default function AssistantPage() {
 
       const res = await sendMessageApi(
         targetConversation.conversation_id,
-        content
+        content,
+        { use_rag: ragEnabled }
       );
       const { conversation: updatedConv, userMessage, assistantMessage } =
         res.data;
+
+      const citedDocIds = assistantMessage?.metadata?.citations?.map(
+        (c) => c.document_id
+      );
+      if (
+        Array.isArray(citedDocIds) &&
+        citedDocIds.some(
+          (docId) => !documents.some((doc) => doc.document_id === docId)
+        )
+      ) {
+        getDocumentsApi()
+          .then((docRes) => setDocuments(docRes.data || []))
+          .catch(() => {});
+      }
 
       setMessages((prev) => [
         ...prev.filter((m) => m.message_id !== tempId),
@@ -594,6 +619,7 @@ export default function AssistantPage() {
 
   const firstName = user?.full_name?.trim()?.split(" ").slice(-1)[0] || "";
   const userInitial = user?.full_name?.trim()?.[0]?.toUpperCase() || "U";
+  const readyDocsCount = documents.filter((d) => d.status === "READY").length;
 
   return (
     <div className="flex h-[calc(100vh-68px)] min-h-0 overflow-hidden bg-[#f8f9fc]">
@@ -793,17 +819,33 @@ export default function AssistantPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleCreateConversation()}
-            disabled={creatingChat}
-            className={`${
-              isHistoryOpen ? "md:hidden" : ""
-            } inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/50 hover:text-blue-700`}
-          >
-            <MessageSquarePlus className="h-3.5 w-3.5" />
-            <span>{t("ai.newChat")}</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsKnowledgeOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-100/70"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{t("ai.knowledge.button")}</span>
+              {readyDocsCount > 0 ? (
+                <span className="rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {readyDocsCount}
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleCreateConversation()}
+              disabled={creatingChat}
+              className={`${
+                isHistoryOpen ? "md:hidden" : ""
+              } inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50/50 hover:text-blue-700`}
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>{t("ai.newChat")}</span>
+            </button>
+          </div>
         </div>
 
         {/* Error Alert */}
@@ -899,6 +941,8 @@ export default function AssistantPage() {
                     <div className="min-w-0 flex-1 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
                       <MarkdownMessage content={msg.content} />
 
+                      <MessageCitations citations={msg.metadata?.citations} />
+
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
                         <div className="flex items-center gap-2 text-[11px] text-slate-400">
                           {msg.model ? (
@@ -985,6 +1029,41 @@ export default function AssistantPage() {
                   disabled={sending}
                 />
 
+                {readyDocsCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setRagEnabled((prev) => !prev)}
+                    title={t("ai.knowledge.ragToggleTitle")}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition cursor-pointer ${
+                      ragEnabled
+                        ? "border-emerald-200 bg-emerald-50/80 text-emerald-700 hover:bg-emerald-100/70"
+                        : "border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        ragEnabled ? "bg-emerald-500" : "bg-slate-400"
+                      }`}
+                    />
+                    <span>
+                      {ragEnabled
+                        ? t("ai.knowledge.ragOn")
+                        : t("ai.knowledge.ragOff")}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsKnowledgeOpen(true)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2.5 text-xs font-medium text-slate-500 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-600 cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">
+                      {t("ai.knowledge.addDocs")}
+                    </span>
+                  </button>
+                )}
+
                 {inputText.length > 0 ? (
                   <span className="shrink-0 text-[11px] text-slate-400">
                     {inputText.length}/4000
@@ -1009,6 +1088,28 @@ export default function AssistantPage() {
           </div>
         </div>
       </section>
+
+      {isKnowledgeOpen ? (
+        <KnowledgeDrawerModal
+          open={isKnowledgeOpen}
+          onClose={() => setIsKnowledgeOpen(false)}
+          documents={documents}
+          applications={applications}
+          defaultApplicationId={
+            activeConversation?.application_id
+              ? String(activeConversation.application_id)
+              : selectedApplicationId
+          }
+          onDocumentUploaded={(newDoc) =>
+            setDocuments((prev) => [newDoc, ...prev])
+          }
+          onDocumentDeleted={(deletedId) =>
+            setDocuments((prev) =>
+              prev.filter((doc) => doc.document_id !== deletedId)
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }
