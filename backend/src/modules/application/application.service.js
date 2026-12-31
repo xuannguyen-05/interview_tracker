@@ -4,6 +4,10 @@ import AppError from '../../utils/AppError.js'
 import notify from '../notification/notification.helper.js'
 import uploadToCloudinary from '../../utils/upload.js'
 import cloudinary from '../../config/cloudinary.js'
+import {
+    removeApplicationResumeDocuments,
+    syncApplicationResumeToKnowledge
+} from '../knowledge/knowledge.service.js'
 
 const findApplicationHelper = async (application_id, user_id) => {
     if (Number.isNaN(application_id)) {
@@ -117,12 +121,21 @@ const createApplicationService = async(user_id, data, file) => {
         }
     })
 
+    if (file) {
+        await syncApplicationResumeToKnowledge({
+            user_id,
+            application,
+            file
+        })
+    }
+
     return application
 }
 
 const updateApplicationService = async(application_id, user_id, data, file) => {
 
     const application = await findApplicationHelper(application_id, user_id)
+    const previousResumeUrl = application.resume_url
 
     const allowedFields = ["company_name", "position", "apply_date", "job_url", "job_description", "notes"]
     const updateData = {}
@@ -162,6 +175,21 @@ const updateApplicationService = async(application_id, user_id, data, file) => {
         data: updateData
     })
 
+    if (file) {
+        await syncApplicationResumeToKnowledge({
+            user_id,
+            application: updateApplication,
+            file,
+            previousResumeUrl
+        })
+    } else if (data.delete_resume === "true") {
+        await removeApplicationResumeDocuments({
+            user_id,
+            application_id: updateApplication.application_id,
+            previousResumeUrl
+        }).catch(() => {})
+    }
+
     return updateApplication
 }
 
@@ -172,6 +200,12 @@ const deleteApplicationService = async(application_id, user_id) => {
     if (application.resume_public_id) {
         await cloudinary.uploader.destroy(application.resume_public_id);
     }
+
+    await removeApplicationResumeDocuments({
+        user_id,
+        application_id,
+        previousResumeUrl: application.resume_url
+    }).catch(() => {})
 
     await prisma.application.update({
         where: {

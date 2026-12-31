@@ -24,6 +24,13 @@ export const ERROR_MESSAGES = {
   AI_INVALID_JSON: "Could not parse structured AI output. Please try again.",
   AI_SCHEMA_VALIDATION_ERROR: "AI output format was invalid. Please try again.",
 
+  // Knowledge Base / RAG errors from knowledge module
+  DOCUMENT_FILE_REQUIRED: "Please choose a PDF file to upload.",
+  INVALID_PDF_FILE: "The uploaded PDF file is empty or invalid.",
+  PDF_EMPTY_TEXT: "Could not extract readable text from this PDF (scanned image PDFs are not supported).",
+  PDF_PARSE_ERROR: "Could not read this PDF file. Please try another PDF.",
+  DOCUMENT_NOT_FOUND: "Document not found.",
+
   // Generic HTTP errors from errorHandler.middleware.js
   BAD_REQUEST: "Invalid request.",
   UNAUTHORIZED: "You are not authorized to perform this action.",

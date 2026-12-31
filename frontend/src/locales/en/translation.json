@@ -500,6 +500,44 @@
     "hideHistory": "Hide history",
     "showHistory": "Show history",
     "renameChat": "Rename",
-    "renamePlaceholder": "Enter conversation title..."
+    "renamePlaceholder": "Enter conversation title...",
+    "knowledge": {
+      "button": "Knowledge Base",
+      "addDocs": "Add CV / Docs",
+      "ragOn": "RAG: On",
+      "ragOff": "RAG: Off",
+      "ragToggleTitle": "Automatically retrieve context from your uploaded CVs and documents",
+      "title": "Personal Knowledge Base (RAG)",
+      "subtitle": "Upload PDF resumes, job descriptions, or prep notes so AI answers stay grounded in your real profile.",
+      "uploadHeading": "Upload new document",
+      "choosePdf": "Choose a PDF file from your device...",
+      "browse": "Browse",
+      "titlePlaceholder": "Document title (e.g., Backend CV 2026)",
+      "globalDoc": "Global document (used across chats)",
+      "autoSyncHint": "Resumes attached to Applications sync automatically; upload another CV here to compare versions or add JDs & prep notes.",
+      "uploadButton": "Upload & Index",
+      "indexing": "Extracting & embedding...",
+      "listHeading": "Your documents ({{count}})",
+      "emptyList": "No documents yet. Upload your PDF resume or interview prep notes to begin!",
+      "openFile": "Open original PDF",
+      "deleteDoc": "Delete document",
+      "deleteConfirm": "Delete this document and its indexed vector chunks?",
+      "fileRequired": "Please select a PDF file.",
+      "uploadError": "Could not upload and index document.",
+      "deleteError": "Could not delete document.",
+      "searchError": "Semantic search failed.",
+      "testSearchHeading": "Test Semantic Search (pgvector)",
+      "testSearchPlaceholder": "Try a query (e.g., Node.js or PostgreSQL experience)...",
+      "testSearchBtn": "Test Search",
+      "noMatches": "No chunks matched above the similarity threshold.",
+      "sourcesCount": "Referenced {{count}} knowledge source(s)",
+      "pageShort": "Page {{page}}",
+      "types": {
+        "RESUME": "Resume / CV",
+        "JD": "Job Description",
+        "PREP_DOC": "Prep Notes",
+        "OTHER": "Other"
+      }
+    }
   }
 }

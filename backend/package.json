@@ -14,6 +14,7 @@
     "multer": "^2.2.0",
     "nodemailer": "^9.0.3",
     "socket.io": "^4.8.3",
+    "unpdf": "^3.1.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

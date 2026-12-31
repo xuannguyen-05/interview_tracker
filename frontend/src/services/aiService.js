@@ -27,9 +27,10 @@ export async function deleteConversationApi(conversationId) {
   return response.data;
 }
 
-export async function sendMessageApi(conversationId, content) {
+export async function sendMessageApi(conversationId, content, options = {}) {
   const response = await http.post(`/ai/conversations/${conversationId}/messages`, {
     content,
+    ...options,
   });
   return response.data;
 }

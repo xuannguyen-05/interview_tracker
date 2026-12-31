@@ -38,6 +38,19 @@ enum MessageRole {
     TOOL
 }
 
+enum DocumentType {
+  RESUME
+  JD
+  PREP_DOC
+  OTHER
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
 model User {
   user_id       Int     @id @default(autoincrement())
   google_id     String? @unique
@@ -55,6 +68,7 @@ model User {
   applications  Application[]
   notifications Notification[]
   conversations Conversation[]
+  documents Document[]
 }
 
 model Application {
@@ -82,6 +96,7 @@ model Application {
   notifications    Notification[]
   status_histories StatusHistory[]
   conversations Conversation[]
+  documents Document[]
 }
 
 model Notification {
@@ -141,4 +156,43 @@ model Message {
 
     // Index
     @@index([conversation_id, created_at])
+}
+
+model Document {
+  document_id    Int            @id @default(autoincrement())
+  user_id        Int
+  application_id Int?
+  title          String         @db.VarChar(200)
+  file_name      String         @db.VarChar(255)
+  file_url       String?        @db.Text
+  file_public_id String?
+  doc_type       DocumentType   @default(RESUME)
+  status         DocumentStatus @default(PROCESSING)
+  chunk_count    Int            @default(0)
+  error_message  String?        @db.Text
+  created_at     DateTime       @default(now())
+  updated_at     DateTime       @updatedAt
+
+  user        User            @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  application Application?    @relation(fields: [application_id], references: [application_id], onDelete: SetNull)
+  chunks      DocumentChunk[]
+
+  @@index([user_id, created_at])
+  @@index([application_id])
+}
+
+model DocumentChunk {
+  chunk_id       Int                         @id @default(autoincrement())
+  document_id    Int
+  user_id        Int
+  chunk_index    Int
+  content        String                      @db.Text
+  embedding      Unsupported("vector(768)")?
+  metadata       Json?
+  created_at     DateTime                    @default(now())
+
+  document Document @relation(fields: [document_id], references: [document_id], onDelete: Cascade)
+
+  @@index([document_id, chunk_index])
+  @@index([user_id])
 }

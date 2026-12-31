@@ -1,21 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { mockGenerateContent } = vi.hoisted(() => ({
+const { mockGenerateContent, mockEmbedContent } = vi.hoisted(() => ({
   mockGenerateContent: vi.fn(),
+  mockEmbedContent: vi.fn(),
 }));
 
 vi.mock("../src/config/gemini.js", () => ({
   default: {
     models: {
       generateContent: mockGenerateContent,
+      embedContent: mockEmbedContent,
     },
   },
 }));
 
 import { z } from "zod";
 import {
+  EMBEDDING_DIMENSIONS,
   generateChatResponse,
+  generateEmbedding,
+  generateEmbeddings,
   generateStructuredOutput,
+  normalizeEmbeddingVector,
 } from "../src/services/llm.service.js";
 
 describe("llm.service retry behavior", () => {
@@ -126,5 +132,80 @@ describe("llm.service retry behavior", () => {
     await assertion;
 
     expect(mockGenerateContent).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("llm.service embedding helpers", () => {
+  const originalApiKey = process.env.GEMINI_API_KEY;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.GEMINI_API_KEY = "test-gemini-key";
+  });
+
+  afterEach(() => {
+    process.env.GEMINI_API_KEY = originalApiKey;
+  });
+
+  it("L2-normalizes embedding vectors accurately", () => {
+    const normalized = normalizeEmbeddingVector([3, 4]);
+    expect(normalized[0]).toBeCloseTo(0.6, 5);
+    expect(normalized[1]).toBeCloseTo(0.8, 5);
+  });
+
+  it("batches texts, preserves order, and L2-normalizes 768-dim vectors", async () => {
+    const rawVecA = new Array(EMBEDDING_DIMENSIONS).fill(0);
+    rawVecA[0] = 3;
+    rawVecA[1] = 4;
+
+    const rawVecB = new Array(EMBEDDING_DIMENSIONS).fill(0);
+    rawVecB[0] = 0;
+    rawVecB[1] = 5;
+
+    mockEmbedContent
+      .mockResolvedValueOnce({ embeddings: [{ values: rawVecA }] })
+      .mockResolvedValueOnce({ embeddings: [{ values: rawVecB }] });
+
+    const result = await generateEmbeddings({
+      texts: ["Chunk A", "Chunk B"],
+      taskType: "RETRIEVAL_DOCUMENT",
+      batchSize: 1,
+    });
+
+    expect(mockEmbedContent).toHaveBeenCalledTimes(2);
+    expect(mockEmbedContent).toHaveBeenNthCalledWith(1, {
+      model: expect.any(String),
+      contents: ["Chunk A"],
+      config: {
+        outputDimensionality: EMBEDDING_DIMENSIONS,
+        taskType: "RETRIEVAL_DOCUMENT",
+      },
+    });
+    expect(result.embeddings).toHaveLength(2);
+    expect(result.embeddings[0][0]).toBeCloseTo(0.6, 5);
+    expect(result.embeddings[0][1]).toBeCloseTo(0.8, 5);
+    expect(result.embeddings[1][1]).toBeCloseTo(1, 5);
+  });
+
+  it("uses RETRIEVAL_QUERY by default for generateEmbedding", async () => {
+    const rawVec = new Array(EMBEDDING_DIMENSIONS).fill(0);
+    rawVec[0] = 2;
+
+    mockEmbedContent.mockResolvedValueOnce({
+      embeddings: [{ values: rawVec }],
+    });
+
+    const result = await generateEmbedding({ text: "Node.js experience" });
+
+    expect(mockEmbedContent).toHaveBeenCalledWith({
+      model: expect.any(String),
+      contents: ["Node.js experience"],
+      config: {
+        outputDimensionality: EMBEDDING_DIMENSIONS,
+        taskType: "RETRIEVAL_QUERY",
+      },
+    });
+    expect(result.embedding[0]).toBeCloseTo(1, 5);
+    expect(result.dimensions).toBe(EMBEDDING_DIMENSIONS);
   });
 });

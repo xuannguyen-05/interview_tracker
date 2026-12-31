@@ -14,9 +14,12 @@ const {
   mockConversationUpdate,
   mockConversationDelete,
   mockMessageFindMany,
+  mockDocumentCount,
   mockTransaction,
   mockGenerateChatResponse,
   mockGenerateStructuredOutput,
+  mockRetrieveRelevantChunks,
+  mockEnsureApplicationResumeIndexed,
 } = vi.hoisted(() => ({
   mockUserFindUnique: vi.fn(),
   mockApplicationFindFirst: vi.fn(),
@@ -26,9 +29,12 @@ const {
   mockConversationUpdate: vi.fn(),
   mockConversationDelete: vi.fn(),
   mockMessageFindMany: vi.fn(),
+  mockDocumentCount: vi.fn(),
   mockTransaction: vi.fn(),
   mockGenerateChatResponse: vi.fn(),
   mockGenerateStructuredOutput: vi.fn(),
+  mockRetrieveRelevantChunks: vi.fn(),
+  mockEnsureApplicationResumeIndexed: vi.fn(),
 }));
 
 vi.mock("../src/config/prisma.js", () => ({
@@ -43,6 +49,7 @@ vi.mock("../src/config/prisma.js", () => ({
       delete: mockConversationDelete,
     },
     message: { findMany: mockMessageFindMany },
+    document: { count: mockDocumentCount },
     $transaction: mockTransaction,
   },
 }));
@@ -50,6 +57,16 @@ vi.mock("../src/config/prisma.js", () => ({
 vi.mock("../src/services/llm.service.js", () => ({
   generateChatResponse: mockGenerateChatResponse,
   generateStructuredOutput: mockGenerateStructuredOutput,
+  generateEmbedding: vi.fn(),
+  generateEmbeddings: vi.fn(),
+}));
+
+vi.mock("../src/modules/knowledge/retrieval.service.js", () => ({
+  retrieveRelevantChunks: mockRetrieveRelevantChunks,
+}));
+
+vi.mock("../src/modules/knowledge/knowledge.service.js", () => ({
+  ensureApplicationResumeIndexed: mockEnsureApplicationResumeIndexed,
 }));
 
 import app from "../src/app.js";
@@ -62,6 +79,7 @@ function createAuthCookie(userId = 10) {
 describe("AI Module Integration Tests (/api/ai)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDocumentCount.mockResolvedValue(0);
     mockUserFindUnique.mockResolvedValue({
       user_id: 10,
       full_name: "Test User",
@@ -240,5 +258,114 @@ describe("AI Module Integration Tests (/api/ai)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.title).toBe("Shopee Final Round");
+  });
+
+  it("POST /api/ai/conversations/:id/messages injects retrieved RAG chunks and saves citations", async () => {
+    mockConversationFindFirst.mockResolvedValue({
+      conversation_id: 1,
+      user_id: 10,
+      title: "New Chat",
+      application_id: 5,
+      application: {
+        application_id: 5,
+        company_name: "Shopee",
+        position: "Backend Intern",
+        status: "INTERVIEW",
+        apply_date: new Date("2026-12-01"),
+        notes: null,
+        job_description: null,
+        is_deleted: false,
+      },
+    });
+    mockMessageFindMany.mockResolvedValue([]);
+    mockDocumentCount.mockResolvedValue(1);
+    mockRetrieveRelevantChunks.mockResolvedValue({
+      chunks: [
+        {
+          chunk_id: 88,
+          document_id: 12,
+          chunk_index: 0,
+          content: "Built real-time Kanban app with Node.js, PostgreSQL, and pgvector.",
+          metadata: { page: 1 },
+          document_title: "My Backend CV",
+          file_name: "cv.pdf",
+          doc_type: "RESUME",
+          similarity: 0.86,
+        },
+      ],
+    });
+    mockGenerateChatResponse.mockResolvedValue({
+      text: "Dựa vào CV của bạn [Source 1], hãy nhấn mạnh dự án Kanban.",
+      model: "gemini-3.5-flash-lite",
+      promptTokens: 310,
+      completionTokens: 90,
+    });
+
+    const mockTxMessageCreate = vi
+      .fn()
+      .mockResolvedValueOnce({ message_id: 10, role: "USER", content: "Review CV" })
+      .mockResolvedValueOnce({
+        message_id: 11,
+        role: "ASSISTANT",
+        content: "Dựa vào CV của bạn [Source 1], hãy nhấn mạnh dự án Kanban.",
+        metadata: {
+          citations: [
+            {
+              source_index: 1,
+              chunk_id: 88,
+              document_id: 12,
+              document_title: "My Backend CV",
+            },
+          ],
+        },
+      });
+    const mockTxConversationUpdate = vi.fn().mockResolvedValue({
+      conversation_id: 1,
+      title: "Review CV",
+      application_id: 5,
+      updated_at: new Date(),
+    });
+
+    mockTransaction.mockImplementation(async (callback) =>
+      callback({
+        message: { create: mockTxMessageCreate },
+        conversation: { update: mockTxConversationUpdate },
+      })
+    );
+
+    const res = await request(app)
+      .post("/api/ai/conversations/1/messages")
+      .set("Cookie", createAuthCookie(10))
+      .send({ content: "Review CV", use_rag: true, document_ids: [12] });
+
+    expect(res.status).toBe(201);
+    expect(mockRetrieveRelevantChunks).toHaveBeenCalledWith({
+      userId: 10,
+      query: "Review CV",
+      applicationId: 5,
+      documentIds: [12],
+    });
+    expect(mockGenerateChatResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        systemPrompt: expect.stringContaining("<retrieved_knowledge>"),
+      })
+    );
+    expect(mockTxMessageCreate).toHaveBeenNthCalledWith(2, {
+      data: expect.objectContaining({
+        role: "ASSISTANT",
+        metadata: {
+          citations: [
+            expect.objectContaining({
+              source_index: 1,
+              chunk_id: 88,
+              document_id: 12,
+              document_title: "My Backend CV",
+              page: 1,
+              similarity: 0.86,
+            }),
+          ],
+        },
+      }),
+    });
   });
 });

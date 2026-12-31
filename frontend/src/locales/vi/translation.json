@@ -500,6 +500,44 @@
     "hideHistory": "Thu gọn lịch sử",
     "showHistory": "Mở lịch sử",
     "renameChat": "Đổi tên",
-    "renamePlaceholder": "Nhập tên cuộc trò chuyện..."
+    "renamePlaceholder": "Nhập tên cuộc trò chuyện...",
+    "knowledge": {
+      "button": "Kho tài liệu",
+      "addDocs": "Thêm CV / Tài liệu",
+      "ragOn": "RAG: Bật",
+      "ragOff": "RAG: Tắt",
+      "ragToggleTitle": "Tự động tìm kiếm trong CV & tài liệu đã tải lên",
+      "title": "Kho tài liệu cá nhân (RAG)",
+      "subtitle": "Tải lên CV PDF, JD hoặc ghi chú ôn tập để AI trả lời bám sát hồ sơ thật của bạn.",
+      "uploadHeading": "Tải tài liệu mới",
+      "choosePdf": "Chọn file PDF từ máy tính...",
+      "browse": "Chọn file",
+      "titlePlaceholder": "Tên tài liệu (vd: CV Backend 2026)",
+      "globalDoc": "Tài liệu chung (dùng mọi nơi)",
+      "autoSyncHint": "CV đã gắn ở Hồ sơ công việc sẽ tự động đồng bộ; tại đây bạn có thể tải thêm CV khác để AI đối chiếu hoặc tải JD/tài liệu ôn tập.",
+      "uploadButton": "Tải lên & Lập chỉ mục",
+      "indexing": "Đang đọc & nhúng vector...",
+      "listHeading": "Tài liệu của bạn ({{count}})",
+      "emptyList": "Chưa có tài liệu nào. Hãy tải lên CV hoặc tài liệu ôn phỏng vấn dạng PDF!",
+      "openFile": "Mở file gốc",
+      "deleteDoc": "Xóa tài liệu",
+      "deleteConfirm": "Xóa tài liệu này cùng toàn bộ dữ liệu vector đã lập chỉ mục?",
+      "fileRequired": "Vui lòng chọn một file PDF.",
+      "uploadError": "Không thể tải lên và xử lý tài liệu.",
+      "deleteError": "Không thể xóa tài liệu.",
+      "searchError": "Không thể tìm kiếm ngữ nghĩa.",
+      "testSearchHeading": "Thử tìm kiếm ngữ nghĩa (Vector Search)",
+      "testSearchPlaceholder": "Nhập câu hỏi thử (vd: kinh nghiệm Node.js hoặc PostgreSQL)...",
+      "testSearchBtn": "Tìm thử",
+      "noMatches": "Không tìm thấy đoạn nào đạt ngưỡng tương đồng.",
+      "sourcesCount": "Đã tham chiếu {{count}} nguồn tài liệu",
+      "pageShort": "Trang {{page}}",
+      "types": {
+        "RESUME": "CV / Hồ sơ",
+        "JD": "Mô tả công việc (JD)",
+        "PREP_DOC": "Tài liệu ôn tập",
+        "OTHER": "Khác"
+      }
+    }
   }
 }
